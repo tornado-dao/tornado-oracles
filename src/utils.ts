@@ -1,0 +1,34 @@
+import { serialize } from '@ethersproject/transactions';
+import { GasPrice, TransactionData } from './types';
+import { BigNumber, BigNumberish } from 'ethers';
+import BigNumberFloat from 'bignumber.js';
+BigNumberFloat.config({ EXPONENTIAL_AT: 100 });
+
+const GWEI = 1e9;
+
+export function serializeTx(tx?: TransactionData | string): string {
+  if (!tx) tx = '0x';
+  if (typeof tx === 'string') return tx;
+
+  return serialize(tx);
+}
+
+export function calculateGasPriceInWei(gasPrice: GasPrice): BigNumber {
+  // @ts-ignore
+  return gasPrice.gasPrice || gasPrice.maxFeePerGas;
+}
+
+export function bump(value: BigNumberish, percent: number): BigNumber {
+  const hundredPercents = BigNumberFloat(100);
+
+  return BigNumber.from(
+    BigNumberFloat(BigNumber.from(value).toHexString())
+      .times(hundredPercents.plus(BigNumberFloat(percent)))
+      .div(hundredPercents)
+      .toString(),
+  );
+}
+
+export function fromGweiToWeiHex(value: number | string): BigNumberish {
+  return BigNumber.from(BigNumberFloat(value).times(GWEI).toString()).toHexString();
+}
