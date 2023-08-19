@@ -45,9 +45,9 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     type: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
   ): Promise<BigNumber> {
-    const gasPrice = await this.getGasPrice(type, speed);
+    const gasPrice = await this.getGasPriceInHex(type, speed);
     let gas = BigNumber.from(0);
-    gas = gas.add(calculateGasPriceInWei(gasPrice));
+    gas = gas.add(gasPrice);
     if (tx) tx = Object.assign(tx, { gasPrice });
     gas = gas.mul(await this.getGasLimit(tx, type));
     if (this.chainId === ChainId.OPTIMISM) gas = gas.add(await this.fetchL1OptimismFee(tx));
