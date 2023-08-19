@@ -9,7 +9,13 @@ export type LegacyGasPrices = {
   [gasPriceType in LegacyGasPriceKey]: number;
 };
 
-export type TxType = 'user_withdrawal' | 'relayer_withdrawal' | 'other';
+/* Tornado-specific transaction types:
+  - 'user_withdrawal' - Fee calculation on user side, when user withdraw funds itself or via relayer on site
+  - 'relayer_withdrawal' - Fee calculation on relayer side, when relayer sends withdrawal transaction
+  - 'relayer_withdrawal_check_v4' - Fee calculation on relayer side, when V4 relayer checks user-provided fee. For compatibility reasons
+  - 'other' - Any other non-specific transaction
+*/
+export type TxType = 'user_withdrawal' | 'relayer_withdrawal' | 'relayer_withdrawal_check_v4' | 'other';
 
 export interface TransactionData {
   to: string;
@@ -54,6 +60,7 @@ export type TornadoPoolInstance = {
   decimals: number;
 };
 
+// All non-native tokens from Tornado instances on ETH mainnet and TORN itself
 export type TokenSymbol = 'dai' | 'cdai' | 'usdc' | 'usdt' | 'wbtc' | 'torn';
 export type Token = {
   tokenAddress: string;
