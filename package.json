@@ -44,5 +44,8 @@
   },
   "files": [
     "lib/**/*"
-  ]
+  ],
+  "publishConfig": {
+    "registry": "https://git.tornado.ws/api/packages/tornado-packages/npm"
+  }
 }
