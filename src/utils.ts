@@ -15,7 +15,7 @@ export function serializeTx(tx?: TransactionData | string): string {
 
 export function calculateGasPriceInWei(gasPrice: GasPrice): BigNumber {
   // @ts-ignore
-  return gasPrice.gasPrice || gasPrice.maxFeePerGas;
+  return BigNumber.from(gasPrice.gasPrice || gasPrice.maxFeePerGas);
 }
 
 export function bump(value: BigNumberish, percent: number): BigNumber {

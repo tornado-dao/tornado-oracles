@@ -28,6 +28,7 @@ export interface TransactionData {
 export interface ITornadoFeeOracle {
   getGas: (tx?: TransactionData, type?: TxType) => Promise<BigNumber>;
   getGasPrice: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPrice>;
+  getGasPriceInHex: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<string>;
   getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<BigNumber>;
   calculateRefundInETH: () => Promise<BigNumber>;
   calculateWithdrawalFeeViaRelayer: (

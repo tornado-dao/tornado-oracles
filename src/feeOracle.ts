@@ -60,7 +60,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {TxType} type Tornado transaction type (to select correct default bump percent)
    * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
    * @param {number} bumpPercent Gas bump percent to prioritize transaction
-   * @returns {GasPrice} Estimated gas price info in WEI (hexed) - legacy object with gasPrice property or EIP-1559 object with maxFeePerGas
+   * @returns {Promise<GasPrice>} Estimated gas price info in WEI (hexed) - legacy object with gasPrice property or EIP-1559 object with maxFeePerGas
    *  and maxPriorityFeePerGas properties
    */
   async getGasPrice(
@@ -73,6 +73,22 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     } catch (e) {
       return { gasPrice: bump(fromGweiToWeiHex(defaultGasPrices[this.chainId][speed]), bumpPercent) };
     }
+  }
+
+  /**
+   * Estimate next block gas price
+   * @param {TxType} type Tornado transaction type (to select correct default bump percent)
+   * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
+   * @param {number} bumpPercent Gas bump percent to prioritize transaction
+   * @returns {Promise<string>} Gas price in WEI (hex string)
+   */
+  async getGasPriceInHex(
+    type: TxType = 'other',
+    speed: LegacyGasPriceKey = 'fast',
+    bumpPercent: number = 0,
+  ): Promise<string> {
+    const gasPrice = await this.getGasPrice(type, speed, bumpPercent);
+    return calculateGasPriceInWei(gasPrice).toHexString();
   }
 
   /**
