@@ -23,14 +23,15 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * Because Optimism transaction published on Mainnet, for each OP transaction we need to calculate L1 security fee:
    * https://community.optimism.io/docs/developers/build/transaction-fees/#priority-fee
    * @param {TransactionData} tx Transaction data to estimate L1 additional fee
-   * @returns Fee in WEI (MATIC)
+   * @returns {Promise<string>} Fee in WEI (MATIC)
    */
-  private async fetchL1OptimismFee(tx?: TransactionData): Promise<BigNumber> {
-    if (this.chainId != ChainId.OPTIMISM) return BigNumber.from(0);
+  async fetchL1OptimismFee(tx?: TransactionData): Promise<string> {
+    if (this.chainId != ChainId.OPTIMISM) return BigNumber.from(0).toHexString();
 
     const optimismL1FeeOracle = getOptimismL1FeeOracle(this.provider);
+    const l1Fee = await optimismL1FeeOracle.getL1Fee(serializeTx(tx));
 
-    return await optimismL1FeeOracle.getL1Fee(serializeTx(tx));
+    return l1Fee.toHexString();
   }
 
   /**
@@ -40,11 +41,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
    * @returns {Promise<string>} Gas value in WEI (hex-format)
    */
-  public async getGas(
-    tx?: TransactionData,
-    txType: TxType = 'other',
-    speed: LegacyGasPriceKey = 'fast',
-  ): Promise<string> {
+  async getGas(tx?: TransactionData, txType: TxType = 'other', speed: LegacyGasPriceKey = 'fast'): Promise<string> {
     const gasPrice = await this.getGasPrice(txType, speed);
     let gas = BigNumber.from(0);
     gas = gas.add(gasPrice);
