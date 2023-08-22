@@ -1,6 +1,7 @@
 import { BigNumberish, BytesLike } from 'ethers';
 import { GasPriceKey, GetTxGasParamsRes } from '@tornado/gas-price-oracle/lib/services';
 import { AvailableTokenSymbols } from '@tornado/tornado-config';
+import { InstanceTokenSymbol } from './config';
 
 export type LegacyGasPriceKey = GasPriceKey;
 export type GasPriceParams = GetTxGasParamsRes;
@@ -36,11 +37,11 @@ export interface ITornadoFeeOracle {
   getGasPrice: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<string>;
   getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<number>;
   fetchL1OptimismFee: (tx?: TransactionData) => Promise<string>;
-  calculateRefundInETH: (tx?: TransactionData) => Promise<string>;
+  calculateRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<string>;
   calculateRefundInToken: (
     tokenPriceInEth: BigNumberish,
     tokenDecimals: string | number,
-    tx?: TransactionData,
+    tokenSymbol: InstanceTokenSymbol,
   ) => Promise<string>;
   calculateWithdrawalFeeViaRelayer: (
     type: TxType,

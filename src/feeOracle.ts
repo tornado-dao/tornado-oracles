@@ -3,7 +3,7 @@ import { BigNumber, BigNumberish, ethers } from 'ethers';
 import { parseUnits } from 'ethers/lib/utils';
 import { TransactionData, TxType, ITornadoFeeOracle, LegacyGasPriceKey, GasPriceParams } from './types';
 import { JsonRpcProvider } from '@ethersproject/providers';
-import { ChainId, defaultGasPrices } from './config';
+import { ChainId, defaultGasPrices, defaultInstanceTokensGasLimit, InstanceTokenSymbol } from './config';
 import { bump, calculateGasPriceInWei, convertETHToToken, fromGweiToWeiHex, serializeTx } from './utils';
 import { getOptimismL1FeeOracle } from './contracts/factories';
 import { AvailableTokenSymbols } from '@tornado/tornado-config';
@@ -102,28 +102,29 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * and if the relayer pays a commission and the transfer of tokens fails, this commission will remain to the relayer.
    *
    * Refund needed that recipient can use tokens after withdrawal (covers gas fee for send/swap)
-   * @param {TransactionData} [tx] Transaction data (object in web3 / ethers format)
+   * @param {InstanceTokenSymbol} tokenSymbol Withdrawal token (currency) symbol - for example, 'dai'
    * @returns {Promise<string>} Refund amount in WEI (hexed number)
    */
-  async calculateRefundInETH(tx?: TransactionData): Promise<string> {
+  async calculateRefundInETH(tokenSymbol: InstanceTokenSymbol): Promise<string> {
     // In Tornado we need to calculate refund only on user side, relayer get refund value in proof
-    const gas = await this.getGas(tx, 'user_withdrawal');
-    return BigNumber.from(gas).mul(2).toHexString();
+    const gasPrice = await this.getGasPrice();
+    const gasLimit = defaultInstanceTokensGasLimit[tokenSymbol];
+    return BigNumber.from(gasPrice).mul(gasLimit).mul(2).toHexString();
   }
 
   /**
    * Get refund amount on ETH or Goerli in non-native token
    * @param {BigNumberish} tokenPriceInEth Token price in WEI in native currency
    * @param {string | number} tokenDecimals Token (currency) decimals
-   * @param {TransactionData} [tx] Transaction data (object in web3 / ethers format)
+   * @param {InstanceTokenSymbol} tokenSymbol Withdrawal token (currency) symbol - for example, 'dai'
    * @returns {Promise<string>} Refund amount in WEI in selected token (hexed number)
    */
   async calculateRefundInToken(
     tokenPriceInEth: BigNumberish,
     tokenDecimals: string | number,
-    tx?: TransactionData,
+    tokenSymbol: InstanceTokenSymbol,
   ): Promise<string> {
-    const refundInEth = await this.calculateRefundInETH(tx);
+    const refundInEth = await this.calculateRefundInETH(tokenSymbol);
     return convertETHToToken(refundInEth, tokenDecimals, tokenPriceInEth).toHexString();
   }
 
@@ -148,7 +149,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     currency: AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>,
     amount: string | number,
     decimals: string | number,
-    refund: BigNumberish = 0,
+    refundInEth: BigNumberish = 0,
     tokenPriceInEth?: BigNumberish,
   ): Promise<string> {
     const gasCosts = BigNumber.from(await this.getGas(tx, type));
@@ -163,7 +164,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
         return '0';
       }
 
-      const feeInEth = gasCosts.add(refund);
+      const feeInEth = gasCosts.add(refundInEth);
       return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee).toHexString();
     }
 

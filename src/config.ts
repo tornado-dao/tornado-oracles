@@ -11,6 +11,14 @@ export enum ChainId {
   AVAX = 43114,
 }
 
+export enum InstanceTokenSymbol {
+  DAI = 'dai',
+  cDAI = 'cdai',
+  WBTC = 'wbtc',
+  USDT = 'usdt',
+  USDC = 'usdc',
+}
+
 export type GasPricesConfig = {
   [chainId in ChainId]: LegacyGasPrices;
 };
@@ -79,6 +87,18 @@ export const defaultWithdrawalGasLimit: GasLimitConfig = {
   [ChainId.BSC]: 390000,
   [ChainId.POLYGON]: 390000,
   [ChainId.XDAI]: 390000,
+};
+
+type InstanceTokenGasLimitConfig = {
+  [tokenSymbol in InstanceTokenSymbol]: number;
+};
+
+export const defaultInstanceTokensGasLimit: InstanceTokenGasLimitConfig = {
+  [InstanceTokenSymbol.DAI]: 55000,
+  [InstanceTokenSymbol.cDAI]: 425000,
+  [InstanceTokenSymbol.WBTC]: 85000,
+  [InstanceTokenSymbol.USDT]: 100000,
+  [InstanceTokenSymbol.USDC]: 80000,
 };
 
 export const optimismL1FeeOracleAddress = '0x420000000000000000000000000000000000000F';
