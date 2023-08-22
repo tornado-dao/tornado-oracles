@@ -1,8 +1,14 @@
-import { ChainId, defaultWithdrawalGasLimit } from './config';
+import { ChainId } from './config';
 import { TornadoFeeOracle } from './feeOracle';
-import { ITornadoFeeOracle, GasPrice, TransactionData, TxType, LegacyGasPrices, LegacyGasPriceKey } from './types';
+import {
+  ITornadoFeeOracle,
+  TransactionData,
+  TxType,
+  LegacyGasPrices,
+  LegacyGasPriceKey,
+  GasPriceParams,
+} from './types';
 import { GasPriceOracle } from '@tornado/gas-price-oracle';
-import { BigNumber } from 'ethers';
 import { bump } from './utils';
 import { TornadoFeeOracleV4 } from './feeOracleV4';
 
@@ -25,7 +31,7 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
     this.fallbackFeeOracle = new TornadoFeeOracleV4(chainId, rpcUrl, defaultGasPrices);
   }
 
-  async getGasLimit(tx?: TransactionData, type: TxType = 'other', bumpPercent: number = 20): Promise<BigNumber> {
+  async getGasLimit(tx?: TransactionData, type: TxType = 'other', bumpPercent: number = 20): Promise<number> {
     if (!tx || Object.keys(tx).length === 0) return this.fallbackFeeOracle.getGasLimit(tx, type, bumpPercent);
 
     /* Relayer gas limit must be lower so that fluctuations in gas price cannot lead to the fact that
@@ -37,18 +43,17 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
 
     try {
       const fetchedGasLimit = await this.provider.estimateGas(tx);
-      return bump(fetchedGasLimit, bumpPercent);
+      return bump(fetchedGasLimit, bumpPercent).toNumber();
     } catch (e) {
-      if (type.endsWith('withdrawal')) return bump(defaultWithdrawalGasLimit[this.chainId], bumpPercent);
-      return BigNumber.from(21_000);
+      return this.fallbackFeeOracle.getGasLimit(tx, type, bumpPercent);
     }
   }
 
-  async getGasPrice(
+  async getGasPriceParams(
     type: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
     bumpPercent?: number,
-  ): Promise<GasPrice> {
+  ): Promise<GasPriceParams> {
     // Only if bump percent didn't provided (if user provides 0, no need to recalculate)
     if (bumpPercent === undefined) {
       switch (this.chainId) {
@@ -65,6 +70,6 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
       }
     }
 
-    return super.getGasPrice(type, speed, bumpPercent);
+    return super.getGasPriceParams(type, speed, bumpPercent);
   }
 }

@@ -1,10 +1,9 @@
-import { BigNumber, BigNumberish, BytesLike } from 'ethers';
-import { GasPriceKey } from '@tornado/gas-price-oracle/lib/services';
+import { BigNumberish, BytesLike } from 'ethers';
+import { GasPriceKey, GetTxGasParamsRes } from '@tornado/gas-price-oracle/lib/services';
 import { AvailableTokenSymbols } from '@tornado/tornado-config';
 
 export type LegacyGasPriceKey = GasPriceKey;
-// Gas Prices in WEI
-export type GasPrice = { maxFeePerGas: BigNumberish; maxPriorityFeePerGas: BigNumberish } | { gasPrice: BigNumberish };
+export type GasPriceParams = GetTxGasParamsRes;
 export type LegacyGasPrices = {
   [gasPriceType in LegacyGasPriceKey]: number;
 };
@@ -32,17 +31,16 @@ export interface TransactionData {
 }
 
 export interface ITornadoFeeOracle {
-  getGas: (tx?: TransactionData, type?: TxType) => Promise<BigNumber>;
-  getGasPrice: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPrice>;
-  getGasPriceInHex: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<string>;
-  getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<BigNumber>;
-  calculateRefundInETH: (tx?: TransactionData, type?: TxType) => Promise<BigNumber>;
+  getGas: (tx?: TransactionData, type?: TxType) => Promise<string>;
+  getGasPriceParams: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
+  getGasPrice: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<string>;
+  getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<number>;
+  calculateRefundInETH: (tx?: TransactionData) => Promise<string>;
   calculateRefundInToken: (
     tokenPriceInEth: BigNumberish,
     tokenDecimals: string | number,
     tx?: TransactionData,
-    type?: TxType,
-  ) => Promise<BigNumber>;
+  ) => Promise<string>;
   calculateWithdrawalFeeViaRelayer: (
     type: TxType,
     tx: TransactionData,
@@ -52,7 +50,12 @@ export interface ITornadoFeeOracle {
     decimals: number,
     refund: BigNumberish,
     tokenPriceInEth?: BigNumberish,
-  ) => Promise<BigNumber>;
+  ) => Promise<string>;
+}
+
+export interface ITornadoPriceOracle {
+  defaultPrices: TokenPrices;
+  fetchPrices: (tokens?: Token[]) => Promise<TokenPrices>;
 }
 
 export type WithdrawalData = {

@@ -51,7 +51,7 @@ const incompleteTx: TransactionData = {
 
 const feeOracle = new TornadoFeeOracleV5(1, 'https://eth.llamarpc.com');
 const transactionType: TxType = 'relayer_withdrawal';
-const gasPrice = await feeOracle.getGasPriceInHex(transactionType);
+const gasPrice = await feeOracle.getGasPrice(transactionType);
 const gasLimit = await feeOracle.getGasLimit(incompleteTx, transactionType);
 
 const tx: TransactionData = Object.assign({ gasPrice, gasLimit }, incompleteTx);

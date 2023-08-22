@@ -1,7 +1,7 @@
 import { GasPriceOracle } from '@tornado/gas-price-oracle';
 import { BigNumber, BigNumberish, ethers } from 'ethers';
 import { parseUnits } from 'ethers/lib/utils';
-import { TransactionData, TxType, ITornadoFeeOracle, GasPrice, LegacyGasPriceKey } from './types';
+import { TransactionData, TxType, ITornadoFeeOracle, LegacyGasPriceKey, GasPriceParams } from './types';
 import { JsonRpcProvider } from '@ethersproject/providers';
 import { ChainId, defaultGasPrices } from './config';
 import { bump, calculateGasPriceInWei, convertETHToToken, fromGweiToWeiHex, serializeTx } from './utils';
@@ -36,23 +36,23 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
   /**
    * Estimates next block gas for signed, unsigned or incomplete Tornado transaction
    * @param {TransactionData} tx Transaction data in web3 / ethers format
-   * @param {TxType} type Tornado transaction type: withdrawal by user, withdrawal by relayer or 'other'
+   * @param {TxType} txType Tornado transaction type: withdrawal by user, withdrawal by relayer or 'other'
    * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
    * @returns {Promise<string>} Gas value in WEI (hex-format)
    */
   public async getGas(
     tx?: TransactionData,
-    type: TxType = 'other',
+    txType: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
-  ): Promise<BigNumber> {
-    const gasPrice = await this.getGasPriceInHex(type, speed);
+  ): Promise<string> {
+    const gasPrice = await this.getGasPrice(txType, speed);
     let gas = BigNumber.from(0);
     gas = gas.add(gasPrice);
     if (tx) tx = Object.assign(tx, { gasPrice });
-    gas = gas.mul(await this.getGasLimit(tx, type));
+    gas = gas.mul(await this.getGasLimit(tx, txType));
     if (this.chainId === ChainId.OPTIMISM) gas = gas.add(await this.fetchL1OptimismFee(tx));
 
-    return gas;
+    return gas.toHexString();
   }
 
   /**
@@ -60,18 +60,18 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {TxType} type Tornado transaction type (to select correct default bump percent)
    * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
    * @param {number} bumpPercent Gas bump percent to prioritize transaction
-   * @returns {Promise<GasPrice>} Estimated gas price info in WEI (hexed) - legacy object with gasPrice property or EIP-1559 object with maxFeePerGas
-   *  and maxPriorityFeePerGas properties
+   * @returns {Promise<GasPriceParams>} Estimated gas price info in WEI (hexed) - legacy object with gasPrice property or
+   * EIP-1559 object with maxFeePerGas and maxPriorityFeePerGas properties
    */
-  async getGasPrice(
+  async getGasPriceParams(
     type: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
     bumpPercent: number = 0,
-  ): Promise<GasPrice> {
+  ): Promise<GasPriceParams> {
     try {
       return await this.oracle.getTxGasParams({ legacySpeed: speed, bumpPercent });
     } catch (e) {
-      return { gasPrice: bump(fromGweiToWeiHex(defaultGasPrices[this.chainId][speed]), bumpPercent) };
+      return { gasPrice: bump(fromGweiToWeiHex(defaultGasPrices[this.chainId][speed]), bumpPercent).toHexString() };
     }
   }
 
@@ -82,22 +82,22 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {number} bumpPercent Gas bump percent to prioritize transaction
    * @returns {Promise<string>} Gas price in WEI (hex string)
    */
-  async getGasPriceInHex(
+  async getGasPrice(
     type: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
     bumpPercent: number = 0,
   ): Promise<string> {
-    const gasPrice = await this.getGasPrice(type, speed, bumpPercent);
-    return calculateGasPriceInWei(gasPrice).toHexString();
+    const gasPriceParams = await this.getGasPriceParams(type, speed, bumpPercent);
+    return calculateGasPriceInWei(gasPriceParams).toHexString();
   }
 
   /**
    * Estimates gas limit for transaction (or basic gas limit, if no tx data provided)
    * @param {TransactionData} tx Transaction data (object in web3 / ethers format)
    * @param {TxType} type Tornado transaction type: withdrawal by user, withdrawal by relayer, relayer fee check or 'other'
-   * @returns {Promise<BigNumber>} Gas limit
+   * @returns {Promise<number>} Gas limit
    */
-  abstract getGasLimit(tx?: TransactionData, type?: TxType): Promise<BigNumber>;
+  abstract getGasLimit(tx?: TransactionData, type?: TxType): Promise<number>;
 
   /**
    * If user withdraw non-native tokens on ETH or Goerli, we need to calculate refund value:
@@ -106,11 +106,12 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    *
    * Refund needed that recipient can use tokens after withdrawal (covers gas fee for send/swap)
    * @param {TransactionData} [tx] Transaction data (object in web3 / ethers format)
-   * @param {TxType} [type] Tornado transaction type: withdrawal by user, withdrawal by relayer, relayer fee check or 'other'
-   * @returns {Promise<BigNumber>} Refund amount in WEI
+   * @returns {Promise<string>} Refund amount in WEI (hexed number)
    */
-  async calculateRefundInETH(tx?: TransactionData, type?: TxType): Promise<BigNumber> {
-    return (await this.getGas(tx, type)).mul(2);
+  async calculateRefundInETH(tx?: TransactionData): Promise<string> {
+    // In Tornado we need to calculate refund only on user side, relayer get refund value in proof
+    const gas = await this.getGas(tx, 'user_withdrawal');
+    return BigNumber.from(gas).mul(2).toHexString();
   }
 
   /**
@@ -118,17 +119,15 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {BigNumberish} tokenPriceInEth Token price in WEI in native currency
    * @param {string | number} tokenDecimals Token (currency) decimals
    * @param {TransactionData} [tx] Transaction data (object in web3 / ethers format)
-   * @param {TxType} [type] Tornado transaction type: withdrawal by user, withdrawal by relayer, relayer fee check or 'other'
-   * @returns {Promise<BigNumber>} Refund amount in WEI in selected token
+   * @returns {Promise<string>} Refund amount in WEI in selected token (hexed number)
    */
   async calculateRefundInToken(
     tokenPriceInEth: BigNumberish,
     tokenDecimals: string | number,
     tx?: TransactionData,
-    type?: TxType,
-  ): Promise<BigNumber> {
-    const refundInEth = await this.calculateRefundInETH(tx, type);
-    return convertETHToToken(refundInEth, tokenDecimals, tokenPriceInEth);
+  ): Promise<string> {
+    const refundInEth = await this.calculateRefundInETH(tx);
+    return convertETHToToken(refundInEth, tokenDecimals, tokenPriceInEth).toHexString();
   }
 
   /**
@@ -143,7 +142,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {number | string } decimals Token (currency) decimals
    * @param {BigNumberish} [refund=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH)
    * @param {BigNumberish} [tokenPriceInEth] If withdrawing other token on Mainnet or Goerli, need to provide token price in ETH (in WEI)
-   * @returns {Promise<BigNumber>} Fee in WEI
+   * @returns {Promise<string>} Fee in WEI (hexed string)
    */
   async calculateWithdrawalFeeViaRelayer(
     type: TxType,
@@ -154,8 +153,8 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     decimals: string | number,
     refund: BigNumberish = 0,
     tokenPriceInEth?: BigNumberish,
-  ): Promise<BigNumber> {
-    const gasCosts = await this.getGas(tx, type);
+  ): Promise<string> {
+    const gasCosts = BigNumber.from(await this.getGas(tx, type));
 
     const relayerFee = parseUnits(amount.toString(), decimals)
       .mul(`${relayerFeePercent * 1e10}`)
@@ -164,13 +163,13 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     if ((this.chainId === ChainId.MAINNET || this.chainId === ChainId.GOERLI) && currency.toLowerCase() != 'eth') {
       if (!tokenPriceInEth) {
         console.error('Token price is required argument, if not native chain token is withdrawed');
-        return BigNumber.from(0);
+        return '0';
       }
 
       const feeInEth = gasCosts.add(refund);
-      return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee);
+      return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee).toHexString();
     }
 
-    return gasCosts.add(relayerFee);
+    return gasCosts.add(relayerFee).toHexString();
   }
 }

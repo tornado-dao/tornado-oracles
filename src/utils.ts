@@ -1,5 +1,5 @@
 import { serialize } from '@ethersproject/transactions';
-import { GasPrice, TransactionData } from './types';
+import { GasPriceParams, TransactionData } from './types';
 import { BigNumber, BigNumberish } from 'ethers';
 import BigNumberFloat from 'bignumber.js';
 BigNumberFloat.config({ EXPONENTIAL_AT: 100 });
@@ -13,7 +13,7 @@ export function serializeTx(tx?: TransactionData | string): string {
   return serialize(tx);
 }
 
-export function calculateGasPriceInWei(gasPrice: GasPrice): BigNumber {
+export function calculateGasPriceInWei(gasPrice: GasPriceParams): BigNumber {
   // @ts-ignore
   return BigNumber.from(gasPrice.gasPrice || gasPrice.maxFeePerGas);
 }

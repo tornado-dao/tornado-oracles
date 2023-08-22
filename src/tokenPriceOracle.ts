@@ -1,5 +1,5 @@
 import { MultiCall } from './contracts/MulticallAbi';
-import { Token, TokenPrices, TokenSymbol } from './types';
+import { ITornadoPriceOracle, Token, TokenPrices, TokenSymbol } from './types';
 import { MulticallAbi, OffchainOracleAbi } from './contracts';
 import { getMultiCallContract, getOffchainOracleContract } from './contracts/factories';
 import { Provider } from '@ethersproject/abstract-provider';
@@ -34,7 +34,7 @@ const defaultTornadoTokenPrices: TokenPrices = {
   wbtc: '15659889148334216720',
 };
 
-export class TokenPriceOracle {
+export class TokenPriceOracle implements ITornadoPriceOracle {
   private oracle: OffchainOracleAbi;
   private multiCall: MulticallAbi;
   private provider: Provider;
@@ -64,7 +64,7 @@ export class TokenPriceOracle {
    * @param {Token[]} tokens Tokens array
    * @returns Valid structure to provide to MultiCall contract
    */
-  prepareCallData(tokens: Token[] = this.tokens): MultiCall.CallStruct[] {
+  private prepareCallData(tokens: Token[] = this.tokens): MultiCall.CallStruct[] {
     return tokens.map((token) => ({
       to: this.oracle.address,
       data: this.oracle.interface.encodeFunctionData('getRateToEth', [token.tokenAddress, true]),
