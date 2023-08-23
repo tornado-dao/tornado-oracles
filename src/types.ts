@@ -50,7 +50,7 @@ export interface ITornadoFeeOracle {
     currency: AvailableTokenSymbols,
     amount: string,
     decimals: number,
-    refund: BigNumberish,
+    refundInEth: BigNumberish,
     tokenPriceInEth?: BigNumberish,
   ) => Promise<string>;
 }

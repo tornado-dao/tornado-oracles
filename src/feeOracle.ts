@@ -138,7 +138,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>} currency Currency symbol
    * @param {number | string } amount Withdrawal amount in selected currency
    * @param {number | string } decimals Token (currency) decimals
-   * @param {BigNumberish} [refund=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH)
+   * @param {BigNumberish} [refundInEth=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH)
    * @param {BigNumberish} [tokenPriceInEth] If withdrawing other token on Mainnet or Goerli, need to provide token price in ETH (in WEI)
    * @returns {Promise<string>} Fee in WEI (hexed string)
    */
