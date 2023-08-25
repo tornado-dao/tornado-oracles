@@ -42,11 +42,9 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @returns {Promise<string>} Gas value in WEI (hex-format)
    */
   async getGas(tx?: TransactionData, txType: TxType = 'other', speed: LegacyGasPriceKey = 'fast'): Promise<string> {
-    const gasPrice = await this.getGasPrice(txType, speed);
-    let gas = BigNumber.from(0);
-    gas = gas.add(gasPrice);
-    if (tx) tx = Object.assign(tx, { gasPrice });
-    gas = gas.mul(await this.getGasLimit(tx, txType));
+    const [gasPrice, gasLimit] = await Promise.all([this.getGasPrice(txType, speed), this.getGasLimit(tx, txType)]);
+    let gas = BigNumber.from(gasPrice).mul(gasLimit);
+    if (tx) tx = Object.assign(tx, { gasPrice, gasLimit });
     if (this.chainId === ChainId.OPTIMISM) gas = gas.add(await this.fetchL1OptimismFee(tx));
 
     return gas.toHexString();
