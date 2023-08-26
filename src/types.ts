@@ -3,6 +3,9 @@ import { GasPriceKey, GetTxGasParamsRes } from '@tornado/gas-price-oracle/lib/se
 import { AvailableTokenSymbols } from '@tornado/tornado-config';
 import { InstanceTokenSymbol } from './config';
 
+// Type for big hexadecimal numbers, like 0x1eff87f47e37a0
+export type HexadecimalStringifiedNumber = string;
+
 export type LegacyGasPriceKey = GasPriceKey;
 export type GasPriceParams = GetTxGasParamsRes;
 export type LegacyGasPrices = {
@@ -32,27 +35,32 @@ export interface TransactionData {
 }
 
 export interface ITornadoFeeOracle {
-  getGas: (tx?: TransactionData, type?: TxType) => Promise<string>;
+  getGasParams: (tx?: TransactionData, txType?: TxType, speed?: LegacyGasPriceKey) => Promise<GetGasParamsRes>;
+  getGas: (tx?: TransactionData, type?: TxType) => Promise<HexadecimalStringifiedNumber>;
   getGasPriceParams: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
-  getGasPrice: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<string>;
+  getGasPrice: (
+    type?: TxType,
+    speed?: LegacyGasPriceKey,
+    bumpPercent?: number,
+  ) => Promise<HexadecimalStringifiedNumber>;
   getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<number>;
-  fetchL1OptimismFee: (tx?: TransactionData) => Promise<string>;
-  calculateRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<string>;
+  fetchL1OptimismFee: (tx?: TransactionData) => Promise<HexadecimalStringifiedNumber>;
+  calculateRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<HexadecimalStringifiedNumber>;
   calculateRefundInToken: (
     tokenPriceInEth: BigNumberish,
-    tokenDecimals: string | number,
+    tokenDecimals: HexadecimalStringifiedNumber | number,
     tokenSymbol: InstanceTokenSymbol,
-  ) => Promise<string>;
+  ) => Promise<HexadecimalStringifiedNumber>;
   calculateWithdrawalFeeViaRelayer: (
     type: TxType,
     tx: TransactionData,
     relayerFeePercent: number,
     currency: AvailableTokenSymbols,
-    amount: string,
+    amount: HexadecimalStringifiedNumber | number,
     decimals: number,
     refundInEth: BigNumberish,
     tokenPriceInEth?: BigNumberish,
-  ) => Promise<string>;
+  ) => Promise<HexadecimalStringifiedNumber>;
 }
 
 export interface ITornadoPriceOracle {
@@ -79,3 +87,10 @@ export type Token = {
   decimals: number;
 };
 export type TokenPrices = { [tokenSymbol in TokenSymbol]?: BigNumberish };
+
+// Reponse type for getGasParams function of fee oracle
+export type GetGasParamsRes = {
+  gasLimit: number;
+  gasPrice: HexadecimalStringifiedNumber;
+  l1Fee: HexadecimalStringifiedNumber;
+};
