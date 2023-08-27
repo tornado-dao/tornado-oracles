@@ -184,7 +184,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     const gasCosts = BigNumber.from(await this.getGas(tx, type));
 
     const relayerFee = parseUnits(amount.toString(), decimals)
-      .mul(`${relayerFeePercent * 1e10}`)
+      .mul(`${Math.floor(relayerFeePercent * 1e10)}`)
       .div(`${100 * 1e10}`);
 
     if ((this.chainId === ChainId.MAINNET || this.chainId === ChainId.GOERLI) && currency.toLowerCase() != 'eth') {
