@@ -125,7 +125,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
   async getGasPrice(
     type: TxType = 'other',
     speed: LegacyGasPriceKey = 'fast',
-    bumpPercent: number = 0,
+    bumpPercent?: number,
   ): Promise<HexadecimalStringifiedNumber> {
     const gasPriceParams = await this.getGasPriceParams(type, speed, bumpPercent);
     return calculateGasPriceInWei(gasPriceParams).toHexString();
