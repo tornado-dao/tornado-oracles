@@ -25,6 +25,7 @@ export function bump(value: BigNumberish, percent: number): BigNumber {
     BigNumberFloat(BigNumber.from(value).toHexString())
       .times(hundredPercents.plus(BigNumberFloat(percent)))
       .div(hundredPercents)
+      .decimalPlaces(0, 1)
       .toString(),
   );
 }
