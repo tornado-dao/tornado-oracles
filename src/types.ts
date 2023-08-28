@@ -35,8 +35,20 @@ export interface TransactionData {
 }
 
 export interface ITornadoFeeOracle {
-  getGasParams: (tx?: TransactionData, txType?: TxType, speed?: LegacyGasPriceKey) => Promise<GetGasParamsRes>;
-  getGas: (tx?: TransactionData, type?: TxType) => Promise<HexadecimalStringifiedNumber>;
+  getGasParams: (
+    tx?: TransactionData,
+    txType?: TxType,
+    bumpGasLimitPercent?: number,
+    bumpGasPricePercent?: number,
+    speed?: LegacyGasPriceKey,
+  ) => Promise<GetGasParamsRes>;
+  getGas: (
+    tx?: TransactionData,
+    type?: TxType,
+    bumpGasLimitPercent?: number,
+    bumpGasPricePercent?: number,
+    speed?: LegacyGasPriceKey,
+  ) => Promise<HexadecimalStringifiedNumber>;
   getGasPriceParams: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
   getGasPrice: (
     type?: TxType,
