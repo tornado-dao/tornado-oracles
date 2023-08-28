@@ -49,16 +49,12 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
     }
   }
 
-  async getGasPriceParams(
-    type: TxType = 'other',
-    speed: LegacyGasPriceKey = 'fast',
-    bumpPercent?: number,
-  ): Promise<GasPriceParams> {
+  async getGasPriceParams(speed?: LegacyGasPriceKey, bumpPercent?: number): Promise<GasPriceParams> {
     // Only if bump percent didn't provided (if user provides 0, no need to recalculate)
     if (bumpPercent === undefined) {
       switch (this.chainId) {
         case ChainId.GOERLI:
-          bumpPercent = type === 'user_withdrawal' ? 100 : 50;
+          bumpPercent = 100;
           break;
         case ChainId.POLYGON:
         case ChainId.AVAX:
@@ -70,6 +66,6 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
       }
     }
 
-    return super.getGasPriceParams(type, speed, bumpPercent);
+    return super.getGasPriceParams(speed, bumpPercent);
   }
 }

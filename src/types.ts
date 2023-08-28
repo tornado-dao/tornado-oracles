@@ -49,12 +49,8 @@ export interface ITornadoFeeOracle {
     bumpGasPricePercent?: number,
     speed?: LegacyGasPriceKey,
   ) => Promise<HexadecimalStringifiedNumber>;
-  getGasPriceParams: (type?: TxType, speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
-  getGasPrice: (
-    type?: TxType,
-    speed?: LegacyGasPriceKey,
-    bumpPercent?: number,
-  ) => Promise<HexadecimalStringifiedNumber>;
+  getGasPriceParams: (speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
+  getGasPrice: (speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<HexadecimalStringifiedNumber>;
   getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<number>;
   fetchL1OptimismFee: (tx?: TransactionData) => Promise<HexadecimalStringifiedNumber>;
   calculateRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<HexadecimalStringifiedNumber>;
