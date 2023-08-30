@@ -19,7 +19,7 @@ export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeO
     const oracleConfig = {
       chainId,
       defaultRpc: rpcUrl,
-      minPriority: chainId === 1 || chainId === 5 ? 2 : 0.05,
+      minPriority: chainId === ChainId.MAINNET || chainId === ChainId.GOERLI ? 2 : chainId === ChainId.BSC ? 3 : 0.05,
       percentile: 5,
       blocksCount: 20,
       defaultFallbackGasPrices: defaultGasPrices,
