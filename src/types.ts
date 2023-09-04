@@ -18,7 +18,8 @@ export type LegacyGasPrices = {
   - 'relayer_withdrawal_check_v4' - Fee calculation on relayer side, when V4 relayer checks user-provided fee. For compatibility reasons
   - 'other' - Any other non-specific transaction
 */
-export type TxType = 'user_withdrawal' | 'relayer_withdrawal' | 'relayer_withdrawal_check_v4' | 'other';
+export type WithdrawalTxType = 'user_withdrawal' | 'relayer_withdrawal' | 'relayer_withdrawal_check_v4';
+export type TxType = WithdrawalTxType | 'other';
 
 export interface TransactionData {
   to: string;
@@ -35,40 +36,21 @@ export interface TransactionData {
 }
 
 export interface ITornadoFeeOracle {
-  getGasParams: (
-    tx?: TransactionData,
-    txType?: TxType,
-    bumpGasLimitPercent?: number,
-    bumpGasPricePercent?: number,
-    speed?: LegacyGasPriceKey,
-  ) => Promise<GetGasParamsRes>;
-  getGas: (
-    tx?: TransactionData,
-    type?: TxType,
-    bumpGasLimitPercent?: number,
-    bumpGasPricePercent?: number,
-    speed?: LegacyGasPriceKey,
-  ) => Promise<HexadecimalStringifiedNumber>;
+  getGasParams: (params?: GetGasParamsInput) => Promise<GetGasParamsRes>;
+  getGas: (params?: GetGasInput) => Promise<HexadecimalStringifiedNumber>;
   getGasPriceParams: (speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<GasPriceParams>;
   getGasPrice: (speed?: LegacyGasPriceKey, bumpPercent?: number) => Promise<HexadecimalStringifiedNumber>;
   getGasLimit: (tx?: TransactionData, type?: TxType, bumpPercent?: number) => Promise<number>;
   fetchL1OptimismFee: (tx?: TransactionData) => Promise<HexadecimalStringifiedNumber>;
-  calculateRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<HexadecimalStringifiedNumber>;
+  calculateRefundInETH: (gasPrice: BigNumberish, tokenSymbol: InstanceTokenSymbol) => HexadecimalStringifiedNumber;
+  fetchRefundInETH: (tokenSymbol: InstanceTokenSymbol) => Promise<HexadecimalStringifiedNumber>;
   calculateRefundInToken: (
+    gasPrice: BigNumberish,
     tokenPriceInEth: BigNumberish,
     tokenDecimals: HexadecimalStringifiedNumber | number,
     tokenSymbol: InstanceTokenSymbol,
-  ) => Promise<HexadecimalStringifiedNumber>;
-  calculateWithdrawalFeeViaRelayer: (
-    type: TxType,
-    tx: TransactionData,
-    relayerFeePercent: number,
-    currency: AvailableTokenSymbols,
-    amount: HexadecimalStringifiedNumber | number,
-    decimals: number,
-    refundInEth: BigNumberish,
-    tokenPriceInEth?: BigNumberish,
-  ) => Promise<HexadecimalStringifiedNumber>;
+  ) => HexadecimalStringifiedNumber;
+  calculateWithdrawalFeeViaRelayer: (params: GetWithdrawalFeeViaRelayerInput) => Promise<HexadecimalStringifiedNumber>;
 }
 
 export interface ITornadoPriceOracle {
@@ -99,6 +81,34 @@ export type TokenPrices = { [tokenSymbol in TokenSymbol]?: BigNumberish };
 // Reponse type for getGasParams function of fee oracle
 export type GetGasParamsRes = {
   gasLimit: number;
-  gasPrice: HexadecimalStringifiedNumber;
-  l1Fee: HexadecimalStringifiedNumber;
+  gasPrice: HexadecimalStringifiedNumber; // Gas price in native currency
+};
+
+export type GetGasInput = {
+  // Transaction type: user-side calculation, relayer-side calculation or
+  // relayer calculation to check user-provided fee in old V4 relayer (for backwards compatibility)
+  txType?: TxType;
+  tx?: TransactionData; // Transaction data in ethers format
+  predefinedGasPrice?: HexadecimalStringifiedNumber; // Predefined gas price for withdrawal tx (wont be calculated again in function)
+  predefinedGasLimit?: number; // Predefined gas limit for withdrawal tx (wont be calculated again in function)
+  bumpGasLimitPercent?: number; // Gas limit bump percent to prioritize transaction (recenlty used)
+  bumpGasPricePercent?: number; // Gas price bump percent to prioritize transaction (rarely used)
+  speed?: LegacyGasPriceKey; // Preferred transaction speed, if uses legacy gas (before EIP-1559)
+};
+
+export type GetGasParamsInput = GetGasInput & { includeL1FeeToGasLimit?: boolean };
+
+export type GetWithdrawalFeeViaRelayerInput = {
+  // Transaction type: user-side calculation, relayer-side calculation or
+  // relayer calculation to check user-provided fee in old V4 relayer (for backwards compatibility)
+  txType: WithdrawalTxType;
+  tx?: TransactionData; // Transaction data in ethers format
+  relayerFeePercent: number | string; // Relayer fee percent from withdrawal amount (for example, 0.15 for BNB or 0.4 for ETH Mainnet)
+  currency: AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>; // Currency (token) symbol
+  amount: string | number; // Withdrawal amount in selected currency (10 for 10 ETH, 10000 for 10000 DAI)
+  decimals: string | number; // Token (currency) decimal places
+  refundInEth?: HexadecimalStringifiedNumber; // Refund amount in ETH, if withdrawing non-native currency on ETH Mainnet or Goerli
+  tokenPriceInEth?: HexadecimalStringifiedNumber | string; // Token (currency) price in ETH wei, if withdrawing non-native currency
+  gasPrice?: HexadecimalStringifiedNumber; // Predefined gas price for withdrawal tx (wont be calculated again in function)
+  gasLimit?: number; // Predefined gas limit for withdrawal tx (wont be calculated again in function)
 };

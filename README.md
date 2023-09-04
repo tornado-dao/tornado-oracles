@@ -35,7 +35,7 @@ const tx: TransactionData = {
 };
 
 const feeOracle = new TornadoFeeOracleV5(1, 'https://eth.llamarpc.com'); // First parameter - chain ID
-const withdrawalGas = await feeOracle.getGas(tx, 'relayer_withdrawal');
+const withdrawalGas = await feeOracle.getGas({tx, txType: 'relayer_withdrawal'});
 ```
 
 ##### Estimate gas price and gas limit to send transaction
@@ -51,10 +51,9 @@ const incompleteTx: TransactionData = {
 
 const feeOracle = new TornadoFeeOracleV5(1, 'https://eth.llamarpc.com');
 const transactionType: TxType = 'relayer_withdrawal';
-const gasPrice = await feeOracle.getGasPrice(transactionType);
-const gasLimit = await feeOracle.getGasLimit(incompleteTx, transactionType);
+const { gasPrice, gasLimit } = await feeOracle.getGasParams({tx: incompleteTx, txType: transactionType});
 
-const tx: TransactionData = Object.assign({ gasPrice, gasLimit }, incompleteTx);
+const tx: TransactionData = {...incompleteTx, gasPrice, gasLimit}
 ```
 
 ##### Get token prices (rate to ETH) for tokens that used in Tornado

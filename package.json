@@ -1,7 +1,7 @@
 {
   "name": "@tornado/tornado-oracles",
-  "version": "2.1.0",
-  "description": "Gas oracle for Tornado-specific transactions",
+  "version": "3.0.0",
+  "description": "Oracles for Tornado-specific transactions & actions",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
   "scripts": {
