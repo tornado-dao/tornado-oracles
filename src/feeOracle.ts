@@ -224,7 +224,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>} params.currency Currency symbol
    * @param {number | HexadecimalStringifiedNumber } params.amount Withdrawal amount in selected currency
    * @param {number | HexadecimalStringifiedNumber } params.decimals Token (currency) decimals
-   * @param {BigNumberish} [params.refundInEth=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH)
+   * @param {BigNumberish} [params.refundInEth=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH). Can not be provided, if user-side calculation
    * @param {BigNumberish} [params.tokenPriceInEth] If withdrawing other token on Mainnet or Goerli, need to provide token price in ETH (in WEI)
    * @param {number} [params.gasLimit] Predefined gas limit, if already calculated (no refetching)
    * @param {number} [params.gasPrice] Predefined gas price, if already calculated (no refetching)
@@ -243,18 +243,22 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
       decimals,
       refundInEth = 0,
       tokenPriceInEth,
-      gasLimit,
-      gasPrice,
+      predefinedGasLimit,
+      predefinedGasPrice,
     } = params;
 
     const relayerFee = this.calculateRelayerFeeInWei(relayerFeePercent, amount, decimals);
-    const gasCosts = await this.getGas({ tx, txType, predefinedGasLimit: gasLimit, predefinedGasPrice: gasPrice });
+    const { gasPrice, gasLimit } = await this.getGasParams({ tx, txType, predefinedGasLimit, predefinedGasPrice });
+    const gasCosts = BigNumber.from(gasPrice).mul(gasLimit);
 
     if ((this.chainId === ChainId.MAINNET || this.chainId === ChainId.GOERLI) && currency.toLowerCase() != 'eth') {
       if (!tokenPriceInEth) {
         console.error('Token price is required argument, if not native chain token is withdrawed');
         return '0';
       }
+
+      if (txType === 'user_withdrawal' && !refundInEth)
+        refundInEth = this.calculateRefundInETH(gasPrice, currency.toLowerCase() as InstanceTokenSymbol);
 
       const feeInEth = BigNumber.from(gasCosts).add(refundInEth);
       return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee).toHexString();

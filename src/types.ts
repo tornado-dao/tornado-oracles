@@ -109,6 +109,6 @@ export type GetWithdrawalFeeViaRelayerInput = {
   decimals: string | number; // Token (currency) decimal places
   refundInEth?: HexadecimalStringifiedNumber; // Refund amount in ETH, if withdrawing non-native currency on ETH Mainnet or Goerli
   tokenPriceInEth?: HexadecimalStringifiedNumber | string; // Token (currency) price in ETH wei, if withdrawing non-native currency
-  gasPrice?: HexadecimalStringifiedNumber; // Predefined gas price for withdrawal tx (wont be calculated again in function)
-  gasLimit?: number; // Predefined gas limit for withdrawal tx (wont be calculated again in function)
+  predefinedGasPrice?: HexadecimalStringifiedNumber; // Predefined gas price for withdrawal tx (wont be calculated again in function)
+  predefinedGasLimit?: number; // Predefined gas limit for withdrawal tx (wont be calculated again in function)
 };
