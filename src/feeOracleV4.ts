@@ -13,7 +13,7 @@ export class TornadoFeeOracleV4 extends TornadoFeeOracle implements ITornadoFeeO
     };
     const gasPriceOracle = new GasPriceOracle(oracleConfig);
 
-    super(chainId, rpcUrl, gasPriceOracle);
+    super(4, chainId, rpcUrl, gasPriceOracle);
   }
 
   async getGasLimit(tx?: TransactionData, type: TxType = 'other', bumpPercent: number = 0): Promise<number> {

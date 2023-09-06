@@ -23,6 +23,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
   protected provider: JsonRpcProvider;
 
   public constructor(
+    public version: 4 | 5,
     protected chainId: ChainId,
     rpcUrl: string,
     protected oracle: GasPriceOracle,
