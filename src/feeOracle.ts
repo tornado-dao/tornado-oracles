@@ -225,7 +225,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>} params.currency Currency symbol
    * @param {number | HexadecimalStringifiedNumber } params.amount Withdrawal amount in selected currency
    * @param {number | HexadecimalStringifiedNumber } params.decimals Token (currency) decimals
-   * @param {BigNumberish} [params.refundInEth=0] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH). Can not be provided, if user-side calculation
+   * @param {BigNumberish} [params.refundInEth] Refund in ETH, if withdrawed other tokens on Mainnet (not ETH). Can not be provided, if user-side calculation
    * @param {BigNumberish} [params.tokenPriceInEth] If withdrawing other token on Mainnet or Goerli, need to provide token price in ETH (in WEI)
    * @param {number} [params.gasLimit] Predefined gas limit, if already calculated (no refetching)
    * @param {number} [params.gasPrice] Predefined gas price, if already calculated (no refetching)
@@ -242,7 +242,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
       currency,
       amount,
       decimals,
-      refundInEth = 0,
+      refundInEth,
       tokenPriceInEth,
       predefinedGasLimit,
       predefinedGasPrice,
@@ -258,10 +258,10 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
         return '0';
       }
 
-      if (txType === 'user_withdrawal' && !refundInEth)
+      if (txType === 'user_withdrawal' && refundInEth === undefined)
         refundInEth = this.calculateRefundInETH(gasPrice, currency.toLowerCase() as InstanceTokenSymbol);
 
-      const feeInEth = BigNumber.from(gasCosts).add(refundInEth);
+      const feeInEth = BigNumber.from(gasCosts).add(refundInEth || 0);
       return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee).toHexString();
     }
 
