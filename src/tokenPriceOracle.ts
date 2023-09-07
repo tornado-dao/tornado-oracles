@@ -40,9 +40,10 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
   private provider: Provider;
 
   /**
-   *
-   * @param rpcUrl
-   * @param tokens
+   * Constructs TokenPriceOracle class instance
+   * @param {string} rpcUrl http RPC (Ethereum Mainnet) url to fetch token prices from contract
+   * @param {Token[]} [tokens] Array of tokens
+   * @param {TokenPrices} [defaultTokenPrices] Default token prices, fallback if nothing loaded from contract
    */
   constructor(
     rpcUrl: string,
@@ -61,7 +62,7 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
 
   /**
    * Prepare data for MultiCall contract
-   * @param {Token[]} tokens Tokens array
+   * @param {Token[]} [tokens] Tokens array
    * @returns Valid structure to provide to MultiCall contract
    */
   private prepareCallData(tokens: Token[] = this.tokens): MultiCall.CallStruct[] {
@@ -73,7 +74,7 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
 
   /**
    * Fetch actual tokens price rate to ETH from offchain oracles
-   * @param {Token[]} tokens Token array
+   * @param {Token[]} [tokens] Token array
    * @returns {TokenPrices} Object with token price rate to ETH in WEI
    */
   async fetchPrices(tokens: Token[] = this.tokens): Promise<TokenPrices> {

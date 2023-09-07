@@ -4,6 +4,9 @@ import { ITornadoFeeOracle, TransactionData, TxType, LegacyGasPrices } from './t
 import { GasPriceOracle } from '@tornado/gas-price-oracle';
 import { bump } from './utils';
 
+/**
+ * Oracle for V4 (old-version) transactions - estimates fee with predefined gas limit and without smart bumping
+ */
 export class TornadoFeeOracleV4 extends TornadoFeeOracle implements ITornadoFeeOracle {
   public constructor(chainId: number, rpcUrl: string, defaultGasPrices?: LegacyGasPrices) {
     const oracleConfig = {

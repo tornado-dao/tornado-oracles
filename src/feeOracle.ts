@@ -35,7 +35,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
   /**
    * Because Optimism transaction published on Mainnet, for each OP transaction we need to calculate L1 security fee:
    * https://community.optimism.io/docs/developers/build/transaction-fees/#priority-fee
-   * @param {TransactionData} tx Transaction data to estimate L1 additional fee
+   * @param {TransactionData} [tx] Transaction data to estimate L1 additional fee
    * @returns {Promise<HexadecimalStringifiedNumber>} Fee in WEI (MATIC), '0' if chain is not Optimism
    */
   async fetchL1OptimismFee(tx?: TransactionData): Promise<HexadecimalStringifiedNumber> {
@@ -49,7 +49,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
 
   /**
    * Estimate gas price, gas limit and l1Fee for sidechain (if exists)
-   * @param {GetGasParamsInput} params Function input arguments object
+   * @param {GetGasParamsInput} [params] Function input arguments object
    * @param {TransactionData} [params.tx] Transaction data in web3 / ethers format
    * @param {TxType} [params.txType=other] Tornado transaction type: withdrawal by user, withdrawal by relayer or 'other'
    * @param {number} [params.predefinedGasLimit] Predefined gas limit, if already calculated (no refetching)
@@ -100,7 +100,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
 
   /**
    * Estimates next block gas for signed, unsigned or incomplete Tornado transaction
-   * @param {GetGasInput} params Function input arguments object
+   * @param {GetGasInput} [params] Function input arguments object
    * @param {TransactionData} [params.tx] Transaction data in web3 / ethers format
    * @param {TxType} [params.txType] Tornado transaction type: withdrawal by user, withdrawal by relayer or 'other'
    * @param {number} [params.predefinedGasLimit] Predefined gas limit, if already calculated (no refetching)
@@ -135,8 +135,8 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
 
   /**
    * Estimate next block gas price
-   * @param {LegacyGasPriceKey} speed Preferred transaction speed, if uses legacy gas (before EIP-1559)
-   * @param {number} bumpPercent Gas bump percent to prioritize transaction
+   * @param {LegacyGasPriceKey} [speed] Preferred transaction speed, if uses legacy gas (before EIP-1559)
+   * @param {number} [bumpPercent] Gas bump percent to prioritize transaction
    * @returns {Promise<HexadecimalStringifiedNumber>} Gas price in WEI (hex string)
    */
   async getGasPrice(speed?: LegacyGasPriceKey, bumpPercent?: number): Promise<HexadecimalStringifiedNumber> {
@@ -146,9 +146,9 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
 
   /**
    * Estimates gas limit for transaction (or basic gas limit, if no tx data provided)
-   * @param {TransactionData} tx Transaction data (object in web3 / ethers format)
-   * @param {TxType} type Tornado transaction type: withdrawal by user, withdrawal by relayer, relayer fee check or 'other'
-   * @param {number} bumpPercent Gas bump percent to prioritize transaction
+   * @param {TransactionData} [tx] Transaction data (object in web3 / ethers format)
+   * @param {TxType} [type] Tornado transaction type: withdrawal by user, withdrawal by relayer, relayer fee check or 'other'
+   * @param {number} [bumpPercent] Gas bump percent to prioritize transaction
    * @returns {Promise<number>} Gas limit
    */
   abstract getGasLimit(tx?: TransactionData, type?: TxType, bumpPercent?: number): Promise<number>;
@@ -232,7 +232,7 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * so that the real commission from the relayer side is a little less,
    * in order to the relayer can send a transaction without fear that he will go into the red
    * @param {GetWithdrawalFeeViaRelayerInput} params Function input arguments object
-   * @param {TxType} params.type Tornado transaction type: withdrawal costs calculation from user side or from relayer side
+   * @param {TxType} params.txType Tornado transaction type: withdrawal costs calculation from user side or from relayer side
    * @param {TransactionData} [params.tx] Transaction data (object in web3 / ethers format)
    * @param {number} params.relayerFeePercent Relayer fee percent from the transaction amount (for example, 0.15 for BNB or 0.4 for ETH Mainnet)
    * @param {AvailableTokenSymbols | Uppercase<AvailableTokenSymbols>} params.currency Currency symbol
