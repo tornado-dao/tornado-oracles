@@ -2,8 +2,8 @@
   "extends": "./tsconfig",
   "compilerOptions": {
     "declaration": false,
-    "target": "es2015",
-    "module": "es2015",
+    "target": "es2016",
+    "module": "es6",
     "outDir": "lib/esm"
   }
 }
