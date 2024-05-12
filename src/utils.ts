@@ -1,44 +1,30 @@
-import { serialize } from '@ethersproject/transactions';
-import { GasPriceParams, TransactionData } from './types';
-import { BigNumber, BigNumberish } from 'ethers';
-import BigNumberFloat from 'bignumber.js';
-BigNumberFloat.config({ EXPONENTIAL_AT: 100 });
+import type { BigNumberish } from 'ethers';
 
-const GWEI = 1e9;
+export const isNode =
+  !(
+    (
+      process as typeof process & {
+        browser?: boolean;
+      }
+    ).browser
+    // prettier-ignore
+    // @ts-ignore
+  ) && typeof globalThis.window === 'undefined';
 
-export function serializeTx(tx?: TransactionData | string): string {
-  if (!tx) tx = '0x';
-  if (typeof tx === 'string') return tx;
-
-  return serialize(tx);
+export function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function calculateGasPriceInWei(gasPrice: GasPriceParams): BigNumber {
-  // @ts-ignore
-  return BigNumber.from(gasPrice.gasPrice || gasPrice.maxFeePerGas);
-}
-
-export function bump(value: BigNumberish, percent: number): BigNumber {
-  const hundredPercents = BigNumberFloat(100);
-
-  return BigNumber.from(
-    BigNumberFloat(BigNumber.from(value).toHexString())
-      .times(hundredPercents.plus(BigNumberFloat(percent)))
-      .div(hundredPercents)
-      .decimalPlaces(0, 1)
-      .toString(),
-  );
-}
-
-export function fromGweiToWeiHex(value: number | string): BigNumberish {
-  return BigNumber.from(BigNumberFloat(value).times(GWEI).toString()).toHexString();
-}
-
-export function convertETHToToken(
-  amountInWEI: BigNumberish,
-  tokenDecimals: number | string,
+/**
+ * Example:
+ *
+ * amountInWei (0.1 ETH) * tokenDecimals (18) * tokenPriceInWei (0.0008) = 125 TOKEN
+ */
+export function convertETHToTokenAmount(
+  amountInWei: BigNumberish,
   tokenPriceInWei: BigNumberish,
-): BigNumber {
-  const tokenDecimalsMultiplier = BigNumber.from(10).pow(tokenDecimals);
-  return BigNumber.from(amountInWEI).mul(tokenDecimalsMultiplier).div(tokenPriceInWei);
+  tokenDecimals: number = 18,
+): bigint {
+  const tokenDecimalsMultiplier = BigInt(10 ** Number(tokenDecimals));
+  return (BigInt(amountInWei) * tokenDecimalsMultiplier) / BigInt(tokenPriceInWei);
 }
