@@ -9,6 +9,7 @@ export enum ChainId {
   OPTIMISM = 10,
   ARBITRUM = 42161,
   AVAX = 43114,
+  SEPOLIA = 11155111,
 }
 
 export enum InstanceTokenSymbol {
@@ -72,6 +73,12 @@ export const defaultGasPrices: GasPricesConfig = {
     standard: 25,
     low: 25,
   },
+  [ChainId.SEPOLIA]: {
+    instant: 80,
+    fast: 50,
+    standard: 25,
+    low: 8,
+  },
 };
 
 type GasLimitConfig = {
@@ -87,6 +94,7 @@ export const defaultWithdrawalGasLimit: GasLimitConfig = {
   [ChainId.BSC]: 390000,
   [ChainId.POLYGON]: 390000,
   [ChainId.XDAI]: 390000,
+  [ChainId.SEPOLIA]: 550000,
 };
 
 type InstanceTokenGasLimitConfig = {
@@ -102,5 +110,6 @@ export const defaultInstanceTokensGasLimit: InstanceTokenGasLimitConfig = {
 };
 
 export const optimismL1FeeOracleAddress = '0x420000000000000000000000000000000000000F';
-export const offchainOracleAddress = '0x07D91f5fb9Bf7798734C3f606dB065549F6893bb';
-export const multiCallAddress = '0xda3c19c6fe954576707fa24695efb830d9cca1ca';
+export const offchainOracleAddress = '0x00000000000D6FFc74A8feb35aF5827bf57f6786';
+export const sepoliaOffchainOracleAddress = '0x1f89EAF03E5b260Bc6D4Ae3c3334b1B750F3e127';
+export const multiCallAddress = '0xcA11bde05977b3631167028862bE2a173976CA11';

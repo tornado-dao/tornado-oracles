@@ -1,6 +1,6 @@
 {
   "name": "@tornado/tornado-oracles",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Oracles for Tornado-specific transactions & actions",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
@@ -29,7 +29,6 @@
   "author": "Theo",
   "license": "MIT",
   "dependencies": {
-    "@tornado/gas-price-oracle": "^0.5.3",
     "@tornado/tornado-config": "^2.0.0",
     "@types/node": "^20.5.1",
     "bignumber.js": "^9.1.1",

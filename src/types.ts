@@ -1,13 +1,19 @@
 import { BigNumberish, BytesLike } from 'ethers';
-import { GasPriceKey, GetTxGasParamsRes } from '@tornado/gas-price-oracle/lib/services';
 import { AvailableTokenSymbols } from '@tornado/tornado-config';
 import { InstanceTokenSymbol } from './config';
 
 // Type for big hexadecimal numbers, like 0x1eff87f47e37a0
 export type HexadecimalStringifiedNumber = string;
 
-export type LegacyGasPriceKey = GasPriceKey;
-export type GasPriceParams = GetTxGasParamsRes;
+export type LegacyGasPriceKey = 'instant' | 'fast' | 'standard' | 'low';
+export type GasPriceParams =
+  | {
+      gasPrice: string;
+    }
+  | {
+      maxFeePerGas: string;
+      maxPriorityFeePerGas: string;
+    };
 export type LegacyGasPrices = {
   [gasPriceType in LegacyGasPriceKey]: number;
 };
@@ -111,4 +117,6 @@ export type GetWithdrawalFeeViaRelayerInput = {
   tokenPriceInEth?: HexadecimalStringifiedNumber | string; // Token (currency) price in ETH wei, if withdrawing non-native currency
   predefinedGasPrice?: HexadecimalStringifiedNumber; // Predefined gas price for withdrawal tx (wont be calculated again in function)
   predefinedGasLimit?: number; // Predefined gas limit for withdrawal tx (wont be calculated again in function)
+  bumpGasLimitPercent?: number; // Gas limit bump percent to prioritize transaction (recenlty used)
+  bumpGasPricePercent?: number; // Gas price bump percent to prioritize transaction (rarely used)
 };

@@ -1,4 +1,4 @@
-import { MultiCall } from './contracts/MulticallAbi';
+import { Multicall3 } from './contracts/MulticallAbi';
 import { ITornadoPriceOracle, Token, TokenPrices, TokenSymbol } from './types';
 import { MulticallAbi, OffchainOracleAbi } from './contracts';
 import { getMultiCallContract, getOffchainOracleContract } from './contracts/factories';
@@ -49,9 +49,10 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
     rpcUrl: string,
     private tokens: Token[] = tornadoTokens,
     private defaultTokenPrices: TokenPrices = defaultTornadoTokenPrices,
+    chainId?: ChainId,
   ) {
     this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-    this.oracle = getOffchainOracleContract(this.provider);
+    this.oracle = getOffchainOracleContract(this.provider, chainId);
     this.multiCall = getMultiCallContract(this.provider);
   }
 
@@ -65,10 +66,11 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
    * @param {Token[]} [tokens] Tokens array
    * @returns Valid structure to provide to MultiCall contract
    */
-  private prepareCallData(tokens: Token[] = this.tokens): MultiCall.CallStruct[] {
+  private prepareCallData(tokens: Token[] = this.tokens): Multicall3.Call3Struct[] {
     return tokens.map((token) => ({
-      to: this.oracle.address,
-      data: this.oracle.interface.encodeFunctionData('getRateToEth', [token.tokenAddress, true]),
+      target: this.oracle.address,
+      allowFailure: true,
+      callData: this.oracle.interface.encodeFunctionData('getRateToEth', [token.tokenAddress, true]),
     }));
   }
 
@@ -82,17 +84,17 @@ export class TokenPriceOracle implements ITornadoPriceOracle {
       if (!tokens?.length) return {};
 
       const callData = this.prepareCallData(tokens);
-      const { results, success } = await this.multiCall.multicall(callData);
+      const results = await this.multiCall.callStatic.aggregate3(callData);
       const prices: TokenPrices = {};
 
       for (let i = 0; i < results.length; i++) {
         const tokenSymbol = tokens[i].symbol.toLowerCase() as TokenSymbol;
-        if (!success[i]) {
+        if (!results[i].success) {
           if (this.defaultTokenPrices[tokenSymbol]) prices[tokenSymbol] = this.defaultTokenPrices[tokenSymbol];
           continue;
         }
 
-        const decodedRate = defaultAbiCoder.decode(['uint256'], results[i]).toString();
+        const decodedRate = defaultAbiCoder.decode(['uint256'], results[i].returnData).toString();
         const tokenDecimals = BigNumber.from(10).pow(tokens[i].decimals);
         const ethDecimals = BigNumber.from(10).pow(18);
         const price = BigNumber.from(decodedRate).mul(tokenDecimals).div(ethDecimals);

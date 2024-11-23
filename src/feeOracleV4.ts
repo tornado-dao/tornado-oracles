@@ -1,22 +1,14 @@
 import { defaultWithdrawalGasLimit } from './config';
 import { TornadoFeeOracle } from './feeOracle';
-import { ITornadoFeeOracle, TransactionData, TxType, LegacyGasPrices } from './types';
-import { GasPriceOracle } from '@tornado/gas-price-oracle';
+import { ITornadoFeeOracle, TransactionData, TxType } from './types';
 import { bump } from './utils';
 
 /**
  * Oracle for V4 (old-version) transactions - estimates fee with predefined gas limit and without smart bumping
  */
 export class TornadoFeeOracleV4 extends TornadoFeeOracle implements ITornadoFeeOracle {
-  public constructor(chainId: number, rpcUrl: string, defaultGasPrices?: LegacyGasPrices) {
-    const oracleConfig = {
-      chainId,
-      defaultRpc: rpcUrl,
-      defaultFallbackGasPrices: defaultGasPrices,
-    };
-    const gasPriceOracle = new GasPriceOracle(oracleConfig);
-
-    super(4, chainId, rpcUrl, gasPriceOracle);
+  public constructor(chainId: number, rpcUrl: string) {
+    super(4, chainId, rpcUrl);
   }
 
   async getGasLimit(tx?: TransactionData, type: TxType = 'other', bumpPercent: number = 0): Promise<number> {

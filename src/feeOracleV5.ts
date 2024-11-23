@@ -1,14 +1,6 @@
 import { ChainId } from './config';
 import { TornadoFeeOracle } from './feeOracle';
-import {
-  ITornadoFeeOracle,
-  TransactionData,
-  TxType,
-  LegacyGasPrices,
-  LegacyGasPriceKey,
-  GasPriceParams,
-} from './types';
-import { GasPriceOracle } from '@tornado/gas-price-oracle';
+import { ITornadoFeeOracle, TransactionData, TxType, LegacyGasPriceKey, GasPriceParams } from './types';
 import { bump } from './utils';
 import { TornadoFeeOracleV4 } from './feeOracleV4';
 
@@ -18,20 +10,10 @@ import { TornadoFeeOracleV4 } from './feeOracleV4';
 export class TornadoFeeOracleV5 extends TornadoFeeOracle implements ITornadoFeeOracle {
   private fallbackFeeOracle: TornadoFeeOracleV4;
 
-  public constructor(chainId: number, rpcUrl: string, defaultGasPrices?: LegacyGasPrices) {
-    const oracleConfig = {
-      chainId,
-      defaultRpc: rpcUrl,
-      minPriority: chainId === ChainId.MAINNET || chainId === ChainId.GOERLI ? 2 : chainId === ChainId.BSC ? 3 : 0.05,
-      percentile: 5,
-      blocksCount: 20,
-      defaultFallbackGasPrices: defaultGasPrices,
-    };
-    const gasPriceOracle = new GasPriceOracle(oracleConfig);
+  public constructor(chainId: number, rpcUrl: string) {
+    super(5, chainId, rpcUrl);
 
-    super(5, chainId, rpcUrl, gasPriceOracle);
-
-    this.fallbackFeeOracle = new TornadoFeeOracleV4(chainId, rpcUrl, defaultGasPrices);
+    this.fallbackFeeOracle = new TornadoFeeOracleV4(chainId, rpcUrl);
   }
 
   async getGasLimit(tx?: TransactionData, type: TxType = 'other', bumpPercent: number = 20): Promise<number> {

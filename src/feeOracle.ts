@@ -1,4 +1,3 @@
-import { GasPriceOracle } from '@tornado/gas-price-oracle';
 import { BigNumber, BigNumberish, ethers } from 'ethers';
 import BigNumberFloat from 'bignumber.js';
 import { parseUnits } from 'ethers/lib/utils';
@@ -24,10 +23,9 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
   protected provider: JsonRpcProvider;
 
   public constructor(
-    public version: 4 | 5,
+    public version: 4 | 5 | 6,
     protected chainId: ChainId,
     rpcUrl: string,
-    protected oracle: GasPriceOracle,
   ) {
     this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
   }
@@ -122,12 +120,41 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
    * @param {number} [bumpPercent=0] Gas bump percent to prioritize transaction
    * @returns {Promise<GasPriceParams>} Estimated gas price info in WEI (hexed) - legacy object with gasPrice property or
    * EIP-1559 object with maxFeePerGas and maxPriorityFeePerGas properties
+   * NOTICE: It is recommended to bump fees for EIP-1559 transactions, because they can bump 12.5% per block
    */
   async getGasPriceParams(speed?: LegacyGasPriceKey, bumpPercent: number = 0): Promise<GasPriceParams> {
     // Use instant for BSC, because on this chain "fast" and "instant" differs more than third and "fast" transaction can take hours
     if (!speed) speed = this.chainId === ChainId.BSC ? 'instant' : 'fast';
     try {
-      return await this.oracle.getTxGasParams({ legacySpeed: speed, bumpPercent });
+      const [block, gasPrice, priorityFee] = await Promise.all([
+        this.provider.getBlock('latest'),
+        this.provider.getGasPrice(),
+        (async () => {
+          try {
+            return BigNumber.from(
+              (await this.provider.send('eth_maxPriorityFeePerGas', [])) || parseUnits('1.5', 'gwei'),
+            );
+          } catch {
+            return parseUnits('1.5', 'gwei');
+          }
+        })(),
+      ]);
+
+      if (block?.baseFeePerGas?.gt(0)) {
+        const maxPriorityFeePerGas = priorityFee.toHexString();
+        const maxFeePerGas = bump(block.baseFeePerGas as BigNumber, bumpPercent)
+          .add(priorityFee)
+          .toHexString();
+
+        return {
+          maxFeePerGas,
+          maxPriorityFeePerGas,
+        };
+      }
+
+      return {
+        gasPrice: bump(gasPrice, bumpPercent).toHexString(),
+      };
     } catch (e) {
       return { gasPrice: bump(fromGweiToWeiHex(defaultGasPrices[this.chainId][speed]), bumpPercent).toHexString() };
     }
@@ -256,22 +283,33 @@ export abstract class TornadoFeeOracle implements ITornadoFeeOracle {
     tokenPriceInEth,
     predefinedGasLimit,
     predefinedGasPrice,
+    bumpGasLimitPercent,
+    bumpGasPricePercent,
   }: GetWithdrawalFeeViaRelayerInput): Promise<HexadecimalStringifiedNumber> {
     const relayerFee = this.calculateRelayerFeeInWei(relayerFeePercent, amount, decimals);
-    const { gasPrice, gasLimit } = await this.getGasParams({ tx, txType, predefinedGasLimit, predefinedGasPrice });
+    const { gasPrice, gasLimit } = await this.getGasParams({
+      tx,
+      txType,
+      predefinedGasLimit,
+      predefinedGasPrice,
+      bumpGasLimitPercent,
+      bumpGasPricePercent,
+    });
     const gasCosts = BigNumber.from(gasPrice).mul(gasLimit);
 
-    if ((this.chainId === ChainId.MAINNET || this.chainId === ChainId.GOERLI) && currency.toLowerCase() != 'eth') {
-      if (!tokenPriceInEth) {
-        console.error('Token price is required argument, if not native chain token is withdrawed');
-        return '0';
-      }
+    const hasTokenPrice =
+      typeof tokenPriceInEth === 'object' && typeof (tokenPriceInEth as BigNumber)?.gt === 'function'
+        ? Boolean((tokenPriceInEth as BigNumber).gt(0))
+        : Boolean(tokenPriceInEth);
 
+    if (hasTokenPrice) {
       if (txType === 'user_withdrawal' && refundInEth === undefined)
         refundInEth = this.calculateRefundInETH(gasPrice, currency.toLowerCase() as InstanceTokenSymbol);
 
       const feeInEth = BigNumber.from(gasCosts).add(refundInEth || 0);
-      return convertETHToToken(feeInEth, decimals, tokenPriceInEth).add(relayerFee).toHexString();
+      return convertETHToToken(feeInEth, decimals, tokenPriceInEth as BigNumberish)
+        .add(relayerFee)
+        .toHexString();
     }
 
     return BigNumber.from(gasCosts).add(relayerFee).toHexString();
