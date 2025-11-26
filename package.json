@@ -16,7 +16,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://git.tornado.ws/tornado-packages/tornado-oracles.git"
+    "url": "https://codeberg.org/torndao/tornado-oracles.git"
   },
   "keywords": [
     "Gas",
@@ -45,8 +45,5 @@
   },
   "files": [
     "lib/**/*"
-  ],
-  "publishConfig": {
-    "registry": "https://git.tornado.ws/api/packages/tornado-packages/npm"
-  }
+  ]
 }
