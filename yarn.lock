@@ -369,19 +369,17 @@
     "@jridgewell/resolve-uri" "^3.0.3"
     "@jridgewell/sourcemap-codec" "^1.4.10"
 
-"@tornado/gas-price-oracle@^0.5.3":
+"@tornado/gas-price-oracle@git+https://github.com/tornado-dao/gas-price-oracle.git#5d0d1778954fa11801521dedcfd36c892a881a13":
   version "0.5.3"
-  resolved "https://git.tornado.ws/api/packages/tornado-packages/npm/%40tornado%2Fgas-price-oracle/-/0.5.3/gas-price-oracle-0.5.3.tgz#fb5423dddee2f52edbc16174c5ddce90bea5413d"
-  integrity sha512-LpVfPiPIz3FOmJdiqJf/yoeO5n9/Pd5jgtdY+6hB9lNW0AiWhylhpScojICViS+3OL9QC8CoTlgr+kbfGeO9pQ==
+  resolved "git+https://github.com/tornado-dao/gas-price-oracle.git#5d0d1778954fa11801521dedcfd36c892a881a13"
   dependencies:
     axios "^0.21.2"
     bignumber.js "^9.0.0"
     node-cache "^5.1.2"
 
-"@tornado/tornado-config@^2.0.0":
+"@tornado/tornado-config@git+https://github.com/tornado-dao/tornado-config#e19739bd394dc958338c93ad1a6cddebd35defe4":
   version "2.0.0"
-  resolved "https://git.tornado.ws/api/packages/tornado-packages/npm/%40tornado%2Ftornado-config/-/2.0.0/tornado-config-2.0.0.tgz#52bbc179ecb2385f71b4d56e060b68e7dd6fb8b4"
-  integrity sha512-7EkpWNfEm34VEOrbLnPpvd/aUJYnA1L+6/qx2fZ/AfmuJFkjSZ18Z4jvVGNY7ktKIhTu3/Tbze+9l3eNueCNIA==
+  resolved "git+https://github.com/tornado-dao/tornado-config#e19739bd394dc958338c93ad1a6cddebd35defe4"
 
 "@tsconfig/node10@^1.0.7":
   version "1.0.9"
