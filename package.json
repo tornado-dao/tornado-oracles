@@ -16,7 +16,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://codeberg.org/torndao/tornado-oracles.git"
+    "url": "https://github.com/tornado-dao/tornado-oracles.git"
   },
   "keywords": [
     "Gas",
@@ -29,8 +29,8 @@
   "author": "Theo",
   "license": "MIT",
   "dependencies": {
-    "@tornado/gas-price-oracle": "^0.5.3",
-    "@tornado/tornado-config": "^2.0.0",
+    "@tornado/gas-price-oracle": "git+https://github.com/tornado-dao/gas-price-oracle.git#5d0d1778954fa11801521dedcfd36c892a881a13",
+    "@tornado/tornado-config": "git+https://github.com/tornado-dao/tornado-config#e19739bd394dc958338c93ad1a6cddebd35defe4",
     "@types/node": "^20.5.1",
     "bignumber.js": "^9.1.1",
     "ethers": "5.7"

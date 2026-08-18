@@ -6,7 +6,6 @@ This is a library providing convenient and fast access to oracles for Tornado-sp
 
 <hr>
 
-- Create `.npmrc` file in project root with content `@tornado:registry=https://git.tornado.ws/api/packages/tornado-packages/npm/`
 - Run `npm i @tornado/tornado-oracles`
 
 ### Import
